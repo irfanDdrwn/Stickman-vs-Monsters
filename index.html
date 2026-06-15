@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stickman vs Monsters — Adversarial Search AI</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="wrapper">
+  <h1>STICKMAN vs MONSTERS</h1>
+
+  <div class="main-layout">
+
+    <!-- LEFT PANEL -->
+    <div>
+      <div class="panel" style="margin-bottom:10px;">
+        <div class="panel-title">🎮 Kontrol Game</div>
+        <button class="btn" onclick="startGame()">▶ MULAI GAME</button>
+        <button class="btn danger" onclick="resetGame()">↺ RESET</button>
+
+        <div class="ctrl-group" style="margin-top:10px;">
+          <span class="ctrl-label">MODE AI</span>
+          <div class="toggle-row">
+            <button class="toggle-btn active" id="btnMinimax" onclick="setMode('minimax')">MINIMAX</button>
+            <button class="toggle-btn" id="btnAlphaBeta" onclick="setMode('alphabeta')">α-β PRUNING</button>
+          </div>
+        </div>
+
+        <div class="ctrl-group">
+          <span class="ctrl-label">KEDALAMAN PENCARIAN: <span id="depthLabel" style="color:var(--accent)">3</span></span>
+          <div class="depth-control">
+            <input type="range" id="depthSlider" min="1" max="5" value="3" oninput="setDepth(this.value)">
+          </div>
+        </div>
+
+        <div class="ctrl-group">
+          <span class="ctrl-label">MODE PEMAIN</span>
+          <div class="toggle-row">
+            <button class="toggle-btn active" id="btnHvAI" onclick="setPlayerMode('hvsai')">vs AI</button>
+            <button class="toggle-btn" id="btnHvH" onclick="setPlayerMode('hvh')">vs HUMAN</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-bottom:10px;">
+        <div class="panel-title">📊 Statistik AI</div>
+        <div class="stat-row"><span class="stat-label">Mode</span><span class="stat-val" id="statMode">MINIMAX</span></div>
+        <div class="stat-row"><span class="stat-label">Depth</span><span class="stat-val" id="statDepth">3</span></div>
+        <div class="stat-row"><span class="stat-label">Node Minimax</span><span class="stat-val red" id="statMM">0</span></div>
+        <div class="stat-row"><span class="stat-label">Node α-β</span><span class="stat-val" id="statAB">0</span></div>
+        <div class="stat-row"><span class="stat-label">Dipangkas</span><span class="stat-val yellow" id="statPruned">0%</span></div>
+        <div class="stat-row"><span class="stat-label">Waktu (ms)</span><span class="stat-val" id="statTime">0</span></div>
+
+        <div class="node-bar-wrap">
+          <div class="node-bar-label">
+            <span style="color:var(--accent2)">■ Minimax</span>
+            <span style="color:var(--accent)">■ α-β</span>
+          </div>
+          <div class="node-bar-track"><div class="node-bar-fill bar-minimax" id="barMM" style="width:100%"></div></div>
+          <div class="node-bar-track"><div class="node-bar-fill bar-alphabeta" id="barAB" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">🎯 Legenda</div>
+        <div class="legend">
+          <div>🧍 Stickman (kamu)</div>
+          <div>👾 Monster (AI Musuh)</div>
+          <div>💛 Dot — +10 poin</div>
+          <div>⭐ Power Dot — +50 poin</div>
+          <div><span style="background:#00ffcc"></span> Node MAX (stickman)</div>
+          <div><span style="background:#ff3366"></span> Node MIN (monster)</div>
+          <div><span style="background:#ffcc00"></span> Node Dipangkas</div>
+        </div>
+        <div class="info-box">
+          <strong>Kontrol P1:</strong><br>
+          WASD<br><br>
+          <div id="p2info" style="display:none">
+            <strong>Kontrol P2:</strong><br>
+            Panah atas/bawah/kiri/kanan<br><br>
+          </div>
+          <strong>Cara Main:</strong><br>
+          Kumpulkan semua dot, hindari monster!
+        </div>
+      </div>
+    </div>
+
+    <!-- CENTER: GAME -->
+    <div class="game-area">
+      <div class="status-bar">
+        <div class="turn-indicator">
+          <div class="turn-dot"></div>
+          <span id="turnText">Tekan MULAI</span>
+        </div>
+        <div class="status-msg" id="statusMsg">STICKMAN vs MONSTERS</div>
+        <div class="score-display">⭐ <span id="scoreDisplay">0</span></div>
+      </div>
+
+      <div style="position:relative;">
+        <canvas id="gameCanvas" width="500" height="500"></canvas>
+        <div id="overlay">
+          <div class="overlay-title" style="background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">STICKMAN</div>
+          <div class="overlay-title" style="color:var(--accent2);margin-top:-10px;">vs MONSTERS</div>
+          <div class="overlay-sub">Adversarial Search AI — Kecerdasan Buatan</div>
+          <button class="btn" style="width:180px;font-size:0.8rem;" onclick="startGame()">▶ MULAI PERMAINAN</button>
+        </div>
+      </div>
+
+    </div>
+
+
+    <!-- RIGHT PANEL -->
+    <div>
+      <div class="panel" style="margin-bottom:10px;">
+        <div class="panel-title">🌳 Game Tree (3 Level)</div>
+        <canvas id="treeCanvas" width="200" height="280"></canvas>
+        <div class="info-box" style="margin-top:8px;">
+          <strong>🟢 MAX</strong> = Stickman memaksimalkan nilai<br>
+          <strong>🔴 MIN</strong> = Monster meminimalkan nilai<br>
+          <strong>✂️ Dipangkas</strong> = Node tidak dievaluasi<br><br>
+          Tree diperbarui setiap gerakan monster.
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">📈 Perbandingan</div>
+        <div style="font-size:0.6rem; color:var(--dim); margin-bottom:8px;">Nodes dievaluasi per depth:</div>
+        <div id="compTable" style="font-size:0.6rem; line-height:2;">
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;color:var(--dim);border-bottom:1px solid var(--border);padding-bottom:4px;margin-bottom:4px;">
+            <span>Depth</span><span style="color:var(--accent2)">MM</span><span style="color:var(--accent)">α-β</span>
+          </div>
+          <div id="compRows"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="js/map.js"></script>
+<script src="js/minimax.js"></script>
+<script src="js/tree.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
